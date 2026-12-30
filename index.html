@@ -381,7 +381,6 @@ svg.mini { display: block; width: 100%; height: auto; }
 .sg-ask { font-weight: 700; font-size: 17px; }
 .sg-last { color: var(--ok); font-size: 14px; }
 .sg-tip { color: var(--muted); font-size: 13.5px; }
-#sg-host { max-width: max(320px, calc(100vh - 250px)); margin: 0 auto; }
 #sg-host svg.board { touch-action: pan-y; }
 .sg-pop { position: fixed; right: 16px; bottom: 16px; width: min(340px, calc(100vw - 32px)); z-index: 8; background: var(--surface); color: var(--text); border: 2px solid var(--ko); border-radius: 10px; padding: 12px 14px; box-shadow: 0 8px 26px rgba(10, 30, 60, .32); }
 .sg-pop.info { border-color: var(--link); }
@@ -424,7 +423,6 @@ svg.numline, svg.signchart { display: block; width: 100%; max-width: 320px; heig
 @media (max-width: 760px) {
   .sg-groups { grid-template-columns: minmax(0, 1fr); }
   .sg-ask { font-size: 15.5px; }
-  #sg-host { max-width: 100%; }
   .sg-pop { position: static; width: 100%; margin-top: 8px; box-shadow: none; }
 }
 /* ---------- modalità Sfida / Navigazione ---------- */
@@ -444,6 +442,15 @@ svg.numline, svg.signchart { display: block; width: 100%; max-width: 320px; heig
 .station .pending.study { background: var(--surface-2); border-color: var(--line); color: var(--text); font-weight: 600; }
 .sheet { border: 1px solid var(--line); border-radius: 10px; padding: 4px 14px; margin: 12px 0; }
 .study-row { margin: 10px 0; }
+/* ---------- finestra del grafico ridimensionabile ---------- */
+.zoom { display: flex; justify-content: center; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 13px; color: var(--muted); }
+.zoom button { width: 36px; height: 30px; padding: 0; font-size: 20px; line-height: 1; }
+/* ---------- schede Ripasso / Verifica ---------- */
+.tabs { position: sticky; top: 0; z-index: 2; display: flex; gap: 4px; padding-top: 6px; margin-bottom: 12px; background: var(--surface); border-bottom: 2px solid var(--accent); }
+.tabs button { flex: 1; max-width: 220px; border-radius: 8px 8px 0 0; border-bottom: 0; font-weight: 700; letter-spacing: .5px; }
+.tabs button[aria-selected=true] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.words h4 { margin: 14px 0 0; padding-bottom: 2px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.words dl { margin: 0; }
 </style>
 </head>
 <body class="theme-sea">
@@ -471,7 +478,7 @@ svg.numline, svg.signchart { display: block; width: 100%; max-width: 320px; heig
       <svg class="hero-art" viewBox="0 0 400 320" role="img" aria-label="Una nave su un piano cartesiano si trasforma in una retta e poi in una parabola"></svg>
     </div>
     <h2>La rotta</h2>
-    <p id="mode-note" class="mode-note" hidden>Modalità Navigazione: tutti i livelli sono aperti e i test sono facoltativi.</p>
+    <p id="mode-note" class="mode-note" hidden>Modalità Navigazione: tutti i livelli sono aperti e le verifiche sono facoltative.</p>
     <ol id="route" class="route"></ol>
     <ul id="extras" class="route extras"></ul>
     <p class="unlock"><button type="button" data-act="reset">Azzera progressi</button></p>
@@ -490,6 +497,11 @@ svg.numline, svg.signchart { display: block; width: 100%; max-width: 320px; heig
     <div id="stages" class="stages" role="group" aria-label="Tipo di funzione"></div>
     <div class="game">
       <div class="area">
+        <div class="zoom" role="group" aria-label="Dimensione della finestra del grafico">
+          <span>Finestra</span>
+          <button type="button" data-zoom="-1" aria-label="Riduci la finestra del grafico">−</button>
+          <button type="button" data-zoom="1" aria-label="Ingrandisci la finestra del grafico">+</button>
+        </div>
         <div class="board-box">
           <div id="board-host" class="board-host"></div>
           <div id="curtain" class="curtain" aria-hidden="true">Il mare si ritira. Restano gli assi e le coordinate.</div>
@@ -549,7 +561,8 @@ svg.numline, svg.signchart { display: block; width: 100%; max-width: 320px; heig
         <div id="t-extra"></div>
         <div id="t-end"></div>
         <div id="t-log" class="log"></div>
-        <details id="t-words" class="words"><summary>Parole scoperte</summary><div id="t-path"></div><dl id="words-list"></dl></details>
+        <div id="t-path"></div>
+        <details id="t-words" class="words"><summary>GLOSSARIO</summary><div id="words-list"></div></details>
       </aside>
     </div>
   </section>
@@ -591,6 +604,11 @@ svg.numline, svg.signchart { display: block; width: 100%; max-width: 320px; heig
     <div id="sg-play" class="game">
       <div class="area">
         <div id="sg-request" class="sg-request" aria-live="polite"></div>
+        <div class="zoom" role="group" aria-label="Dimensione della finestra del grafico">
+          <span>Finestra</span>
+          <button type="button" data-zoom="-1" aria-label="Riduci la finestra del grafico">−</button>
+          <button type="button" data-zoom="1" aria-label="Ingrandisci la finestra del grafico">+</button>
+        </div>
         <div class="board-box">
           <div id="sg-host" class="board-host"></div>
           <div id="sg-pop" class="sg-pop" role="alert" hidden></div>
@@ -623,13 +641,14 @@ svg.numline, svg.signchart { display: block; width: 100%; max-width: 320px; heig
         </div>
         <div class="actions options">
           <button type="button" data-sg="choose">Cambia funzione</button>
-          <button type="button" id="sg-cards" data-path="5">Schede e test</button>
+          <button type="button" id="sg-cards" data-path="5">Ripasso e verifica</button>
         </div>
       </aside>
 
       <aside class="panel teach" aria-label="Pannello didattico">
         <div id="sg-found"></div>
         <div id="sg-result"></div>
+        <details id="sg-words" class="words"><summary>GLOSSARIO</summary><div id="sg-words-list"></div></details>
       </aside>
     </div>
   </section>
@@ -1028,6 +1047,10 @@ function S(tag, attrs, parent) {
   return e;
 }
 
+/* dimensione della finestra scelta con + e − (vale per tutti i livelli) */
+let boardZoom = 1;
+const ZOOM_STEP = 1.15;
+
 class Board {
   constructor(host, { onPick = null, id = 'b' } = {}) {
     this.host = host;
@@ -1090,7 +1113,16 @@ class Board {
     const W = Math.max(260, this.host.clientWidth || 560);
     const H = Math.max(320, window.innerHeight - 150);
     this.pad = W < 420 ? 14 : 24;
-    this.u = Math.min((W - 2 * this.pad) / xs, (H - 2 * this.pad) / ys);
+    const p = 2 * this.pad;
+    this.u0 = Math.min((W - p) / xs, (H - p) / ys);   // dimensione iniziale
+    this.u = this.u0;
+    if (this.zoomable) {
+      /* mai oltre la colonna centrale né oltre l'altezza del browser; mai troppo piccola */
+      const side = window.innerWidth <= 760 ? 260 : 320;
+      this.uMax = Math.max(this.u0, Math.min((W - p) / xs, (window.innerHeight - 24 - p) / ys));
+      this.uMin = Math.min(this.u0, (side - p) / Math.max(xs, ys));
+      this.u = Math.min(this.uMax, Math.max(this.uMin, this.u0 * boardZoom));
+    }
     this.W = xs * this.u + 2 * this.pad;
     this.H = ys * this.u + 2 * this.pad;
     this.svg.setAttribute('width', this.W);
@@ -1125,6 +1157,18 @@ class Board {
     this.drawGrid();
     this.drawContent();
     this.drawCursor();
+    if (this.zoomable) this.syncZoom();
+  }
+
+  /* ai limiti il pulsante corrispondente si spegne */
+  syncZoom() {
+    for (const b of this.host.closest('.area').querySelectorAll('[data-zoom]'))
+      b.disabled = Number(b.dataset.zoom) > 0 ? this.u >= this.uMax - .05 : this.u <= this.uMin + .05;
+  }
+  zoom(dir) {
+    if (!this.host.clientWidth || (dir > 0 ? this.u >= this.uMax - .05 : this.u <= this.uMin + .05)) return;
+    boardZoom = this.u / this.u0 * (dir > 0 ? ZOOM_STEP : 1 / ZOOM_STEP);
+    this.draw();
   }
 
   drawGrid() {
@@ -1132,7 +1176,7 @@ class Board {
     g.textContent = ''; a.textContent = '';
     const [x0, x1, y0, y1] = this.range, u = this.u;
     const L = this.sx(x0), R = this.sx(x1), T = this.sy(y1), B = this.sy(y0);
-    const sub = this.snap < 1 && u >= 30 ? .5 : 0;
+    const sub = this.snap < 1 && this.u0 >= 30 ? .5 : 0;
     if (sub) {
       for (let x = Math.ceil(x0 / sub) * sub; x <= x1; x += sub)
         S('line', { x1: this.sx(x), x2: this.sx(x), y1: T, y2: B, class: 'gl-minor' }, g);
@@ -1509,6 +1553,26 @@ const WORDS = {
   imm: ['Insieme immagine', 'L’insieme delle y effettivamente assunte dalla funzione.'],
   codom: ['Codominio', 'L’insieme di arrivo scelto nella definizione di f. Contiene l’insieme immagine.']
 };
+
+/* GLOSSARIO progressivo: ogni livello aggiunge le proprie voci a quelle dei precedenti.
+   Per ampliarlo basta aggiungere una riga [termine, definizione] al livello giusto. */
+const GLOSSARY = {
+  1: [['Piano cartesiano', 'È un piano in cui sono fissate due rette orientate e perpendicolari: l’asse x (orizzontale) e l’asse y (verticale). Si incontrano nell’origine O e dividono il piano in quattro quadranti.'],
+    WORDS.coppia, WORDS.ascissa, WORDS.ordinata],
+  2: [['Funzione', 'Una funzione f è una legge che a ogni valore di partenza x associa uno e un solo valore y, indicato con f(x). Nelle rette, x può essere qualunque numero reale.'],
+    WORDS.immagine, WORDS.contro, WORDS.grafico],
+  3: [['Parabola (grafico di una funzione quadratica)', 'È l’insieme di tutti i punti (x; f(x)): una curva chiamata parabola, con un vertice e un asse di simmetria.'],
+    ['Funzione o no? La retta verticale', 'Una curva è il grafico di una funzione di x solo se ogni retta verticale la incontra al massimo in un punto.']],
+  4: [WORDS.dominio, WORDS.imm, WORDS.codom],
+  5: [['Zeri di una funzione', 'Sono le x del dominio per cui f(x) = 0. Sul grafico sono le ascisse dei punti in cui la curva interseca o tocca l’asse x.'],
+    ['Funzione positiva', 'La funzione è positiva in x quando f(x) > 0: il punto (x; f(x)) del grafico sta sopra l’asse delle ascisse.'],
+    ['Funzione negativa', 'La funzione è negativa in x quando f(x) < 0: il punto (x; f(x)) del grafico sta sotto l’asse delle ascisse.'],
+    ['Studio del segno', 'Significa stabilire per quali x del dominio la funzione è positiva, negativa o nulla. Gli zeri, e i punti in cui la funzione non esiste, separano gli intervalli.'],
+    ['Disequazione e grafico', 'Risolvere la disequazione f(x) > 0 significa trovare tutte le x per cui il grafico sta sopra l’asse x. Per f(x) < 0 si cercano le x per cui sta sotto.'],
+    ['Intervalli aperti e chiusi', 'La parentesi tonda indica un estremo escluso (pallino vuoto), la quadra un estremo compreso (pallino pieno). Accanto a −∞ e +∞ la parentesi è sempre tonda.']]
+};
+const glossaryHTML = level => Object.keys(GLOSSARY).filter(l => Number(l) <= level).map(l =>
+  `<h4>Livello ${l}</h4><dl>${GLOSSARY[l].map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>`).join('');
 
 const STORE_KEY = 'battaglia-matematica-v1';
 /* Il salvataggio ha due gruppi distinti: azzerare l'uno non tocca l'altro. */
@@ -1978,6 +2042,7 @@ function setTheme(sea) {
   document.body.classList.toggle('theme-math', !sea);
 }
 function showView(name) {
+  clearTimeout(pathTimer);
   for (const v of ['home', 'game', 'lab', 'sign']) $('#view-' + v).hidden = v !== name;
   if (name !== 'sign') leaveSign();
   window.scrollTo(0, 0);
@@ -1985,7 +2050,7 @@ function showView(name) {
 /* Sfida: ogni livello precedente va completato (gioco e test). Navigazione: tutto aperto. */
 const NEEDED = { 1: [], 2: [1], 3: [1, 2], 4: [1, 2, 3], 5: [1, 2, 3, 4], disc: [1, 2], lab: [1, 2, 3] };
 const unlocked = l => isNav() || NEEDED[l].every(k => save.done[k] && save.passed[k]);
-const lockText = { 5: 'Si apre dopo i test dei primi quattro livelli', 2: 'Si apre dopo il test del livello 1', 3: 'Si apre dopo il test del livello 2', 4: 'Si apre dopo il test del livello 3', disc: 'Si apre dopo il test del livello 2', lab: 'Si apre dopo il test del livello 3' };
+const lockText = { 5: 'Si apre dopo le verifiche dei primi quattro livelli', 2: 'Si apre dopo la verifica del livello 1', 3: 'Si apre dopo la verifica del livello 2', 4: 'Si apre dopo la verifica del livello 3', disc: 'Si apre dopo la verifica del livello 2', lab: 'Si apre dopo la verifica del livello 3' };
 const stars = n => `<span class="stars" aria-label="${n} stelle su 3">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`;
 
 /* ---------- mappa ---------- */
@@ -2003,8 +2068,8 @@ function goHome() {
         <span class="st-body"><strong>${title}</strong><span>${text}</span></span>
         <span class="st-meta">${open ? (complete ? 'Completato ' : '') + (key === 'lab' ? '' : stars(st)) + (save.best[key] ? `<em>Record ${save.best[key]}</em>` : '') : lockText[key]}</span>
       </button>${isNav()
-        ? (typeof key === 'number' ? `<button class="pending study" data-path="${key}">Schede e test (facoltativo)</button>` : '')
-        : open && testPending(key) ? `<button class="pending" data-path="${key}">${key === 1 ? 'Flotta affondata' : 'Grafico completato'}: ripassa e fai il test</button>` : ''}</li>`;
+        ? (typeof key === 'number' ? `<button class="pending study" data-path="${key}">Ripasso e verifica (facoltativa)</button>` : '')
+        : open && testPending(key) ? `<button class="pending" data-path="${key}">${key === 1 ? 'Flotta affondata' : 'Grafico completato'}: ripasso e verifica</button>` : ''}</li>`;
   };
   $('#mode-note').hidden = !isNav();
   $('#route').innerHTML = [1, 2, 3, 4, 5].map(l => station(l, l, LEVELS[l].title, LEVELS[l].goalText)).join('');
@@ -2030,7 +2095,7 @@ function showGame() {
   const wasSea = !isMath();
   const toMathView = G.level !== 1;
   showView('game');
-  if (!board) board = new Board($('#board-host'), { onPick: pickPoint, id: 'game' });
+  if (!board) { board = new Board($('#board-host'), { onPick: pickPoint, id: 'game' }); board.zoomable = true; }
   board.cursor = null;
   board.range = G.range.slice();
   clearTimeout(morphTimer);
@@ -2172,7 +2237,7 @@ function renderTeach() {
   }
   /* accesso alle schede durante la partita */
   if (!G.finished && G.level !== 'disc' && (isNav() || (G.level === 4 && testPending(4))))
-    extra += `<p class="study-row"><button type="button" data-act="cards">${!isNav() ? 'Ripasso e test del livello' : G.level === 4 ? 'Schede e test (svela la funzione)' : 'Schede e test del livello'}</button></p>`;
+    extra += `<p class="study-row"><button type="button" data-act="cards">${isNav() && G.level === 4 ? 'Ripasso e verifica (svela la funzione)' : 'Ripasso e verifica del livello'}</button></p>`;
   $('#t-extra').innerHTML = extra;
   $('#t-end').innerHTML = G.finished ? endHTML() : '';
 
@@ -2183,11 +2248,9 @@ function renderTeach() {
   }).reverse().join('');
   $('#t-log').innerHTML = rows ? `<h3>I tuoi colpi</h3><div class="scroll"><table><thead><tr><th>n.</th><th>x</th><th>y</th><th>esito</th></tr></thead><tbody>${rows}</tbody></table></div>` : '';
 
-  const known = Object.keys(WORDS).filter(k => isNav() || save.words[k]);
-  /* al livello 4 le parole scoperte compaiono in una finestra, non nella colonna */
-  $('#t-words').hidden = G.level === 4 || !known.length;
-  $('#t-path').innerHTML = testPending(G.level) && !isNav() ? `<button class="primary" data-path="${G.level}">Ripasso e test del livello</button>` : '';
-  $('#words-list').innerHTML = known.map(k => `<dt>${WORDS[k][0]}</dt><dd>${WORDS[k][1]}</dd>`).join('');
+  /* «Scopri la funzione» non è un livello numerato: usa le voci dei livelli 1 e 2, che la precedono */
+  $('#words-list').innerHTML = glossaryHTML(G.level === 'disc' ? 2 : G.level);
+  $('#t-path').innerHTML = testPending(G.level) && !isNav() && G.level !== 4 ? `<button class="primary" data-path="${G.level}">Ripasso e verifica del livello</button>` : '';
 }
 
 function quizHTML(quiz, scope) {
@@ -2231,14 +2294,14 @@ function endHTML() {
     <h3>Colpi a segno</h3><p class="chips">${list(hits, 'ok')}</p>
     <h3>Colpi mancati</h3><p class="chips">${list(miss, 'ko')}</p>
     ${out.length ? `<h3>Fuori dal dominio</h3><p class="chips">${list(out, 'od')}</p>` : ''}
-    ${l === 4 && G.won && !save.done[4] && !isNav() ? `<p>Tappa completata. Il test del livello arriva dopo aver vinto anche: ${STAGES.filter(([k]) => MAIN_STAGES.includes(k) && !save.stages[k]).map(([, t]) => t.toLowerCase()).join(', ')}.</p>` : ''}
-    ${l === 4 ? '' : testPending(l) ? `<div class="path-cta"><h3>${isNav() ? 'Vuoi metterti alla prova?' : 'Per andare avanti serve il test'}</h3><p>${isNav() ? 'Ripasso e test sono facoltativi.' : 'Ripassa le parole scoperte e rispondi correttamente a tutte le domande.'}</p><button class="primary" data-path="${l}">${isNav() ? 'Ripasso e test' : 'Ripassa e fai il test'}</button></div>`
+    ${l === 4 && G.won && !save.done[4] && !isNav() ? `<p>Tappa completata. La verifica del livello arriva dopo aver vinto anche: ${STAGES.filter(([k]) => MAIN_STAGES.includes(k) && !save.stages[k]).map(([, t]) => t.toLowerCase()).join(', ')}.</p>` : ''}
+    ${l === 4 ? '' : testPending(l) ? `<div class="path-cta"><h3>${isNav() ? 'Vuoi metterti alla prova?' : 'Per andare avanti serve la verifica'}</h3><p>${isNav() ? 'Ripasso e verifica sono facoltativi.' : 'Ripassa e rispondi correttamente a tutte le domande.'}</p><button class="primary" data-path="${l}">Ripasso e verifica</button></div>`
       : `<h3>Hai capito? ${quizDone ? '' : '(100 punti a risposta data al primo colpo)'}</h3>${quizHTML(G.quiz, 'game')}`}
     <div class="end-actions">
-      ${l === 4 ? '<button class="primary" data-act="cards">Schede: caratteristiche, parole e test</button>' : ''}
+      ${l === 4 ? '<button class="primary" data-act="cards">Ripasso e verifica</button>' : ''}
       ${next && unlocked(next) ? `<button class="primary" data-open="${next}">Vai al livello ${next}: ${LEVELS[next].title}</button>` : ''}
       ${(l === 3 || l === 4) && unlocked('lab') ? '<button data-open="lab">Studia dominio e insieme immagine</button>' : ''}
-      ${l !== 4 && l !== 'disc' && (save.passed[l] || (isNav() && !testPending(l))) ? `<button data-path="${l}">${isNav() ? 'Schede e test' : 'Rivedi il ripasso'}</button>` : ''}
+      ${l !== 4 && l !== 'disc' && (save.passed[l] || (isNav() && !testPending(l))) ? `<button data-path="${l}">${isNav() ? 'Ripasso e verifica' : 'Rivedi il ripasso'}</button>` : ''}
       <button data-act="again">Nuova partita</button>
       <button data-act="home">Torna alla mappa</button>
     </div></div>`;
@@ -2453,7 +2516,7 @@ function settingsDialog() {
       <span class="${isNav() ? '' : 'on'}">Sfida</span>
       <label class="switch"><input type="checkbox" role="switch" id="mode-switch" aria-label="Modalità Navigazione" ${isNav() ? 'checked' : ''}><span></span></label>
       <span class="${isNav() ? 'on' : ''}">Navigazione</span>
-      <p>${isNav() ? 'Navigazione: tutti i livelli sono aperti e i test sono facoltativi.' : 'Sfida: i livelli si sbloccano in ordine, superando ogni test con il 100%.'}</p>
+      <p>${isNav() ? 'Navigazione: tutti i livelli sono aperti e le verifiche sono facoltative.' : 'Sfida: i livelli si sbloccano in ordine, superando ogni verifica con il 100%.'}</p>
     </div>
     <form id="settings-form">
       <h3>Impostazioni dei livelli</h3>${[1, 2, 3, 4, 'disc'].map(levelBox).join('')}${signSettingsHTML()}
@@ -2615,7 +2678,12 @@ function showTests() {
    ===================================================================== */
 const MAIN_STAGES = ['cubic', 'rational', 'irrational', 'limited'];
 const testPending = l => [1, 2, 3, 4, 5].includes(l) && !!save.done[l] && !save.passed[l];
-let pathTimer = null;
+const POPUP_DELAY = 5000;   // ogni finestra che si apre da sola aspetta 5 secondi
+let pathTimer = null;       // un solo timer: un popup in attesa sostituisce il precedente
+function schedulePopup(stillValid, open) {
+  clearTimeout(pathTimer);
+  pathTimer = setTimeout(() => { if (stillValid() && !dlg().open) open(); }, POPUP_DELAY);
+}
 let PATH = null;   // { level, questions, graded }
 
 /* ricorda la partita vinta, per collegare il ripasso all'esperienza di gioco */
@@ -2629,8 +2697,7 @@ function rememberGame() {
 }
 function schedulePath(l) {
   const game = G;
-  clearTimeout(pathTimer);
-  pathTimer = setTimeout(() => { if (G === game && !dlg().open) openPath(l, l === 4 ? game : null); }, 1800);
+  schedulePopup(() => G === game, () => openPath(l, l === 4 ? game : null));
 }
 
 /* ---------- piccolo piano cartesiano per gli esempi ---------- */
@@ -2873,8 +2940,6 @@ function testFor(l) {
 
 /* ---------- finestre del percorso ---------- */
 const stageName = k => STAGES.find(s => s[0] === k)[1];
-const LEVEL4_WORDS = ['immagine', 'contro', 'grafico', 'dominio', 'imm', 'codom'];
-
 /* card: partita del livello 4 di cui mostrare la scheda */
 function openPath(l, card) {
   clearTimeout(pathTimer);
@@ -2888,53 +2953,63 @@ function functionSheet(g) {
     <p class="big-eq">f(x) = ${esc(fn.label)}</p>
     <ul>${fn.features.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
     <p>${esc(fn.condition)}</p><p><b>Dominio:</b> ${esc(fn.domainText)}<br><b>Insieme immagine:</b> ${esc(fn.rangeText)}</p>
-    ${g.won ? '<p>I punti che hai trovato sono solo alcuni degli infiniti punti del grafico: la griglia serve a esplorarlo, non lo descrive per intero.</p>' : ''}</section>
-    ${g.finished && !testPending(4) ? `<h3>Hai capito? (100 punti a risposta data al primo colpo)</h3><div id="card-quiz">${quizHTML(g.quiz, 'game')}</div>` : ''}`;
+    ${g.won ? '<p>I punti che hai trovato sono solo alcuni degli infiniti punti del grafico: la griglia serve a esplorarlo, non lo descrive per intero.</p>' : ''}</section>`;
 }
-function showReview() {
-  const l = PATH.level, done = save.passed[l], nav = isNav(), card = PATH.card;
-  const played = !!(save.review[l] || save.done[l]);
+/* ogni finestra del percorso ha le stesse due schede */
+function pathFrame(tab, body) {
+  const l = PATH.level, card = PATH.card;
   const title = card ? `${card.won ? 'Tappa completata' : 'Scheda'}: ${stageName(card.stage)}`
     : `Livello ${l}${save.done[l] ? ' completato' : ''}: ${LEVELS[l].title}`;
-  const intro = done ? 'Hai già superato il test di questo livello. Qui puoi ripassare.'
-    : nav ? 'Qui trovi il ripasso del livello. Il test è facoltativo: puoi farlo quando vuoi.'
-    : l === 4 && !save.done[4] ? 'Ripassiamo quello che hai appena scoperto. Il test del livello arriva dopo aver completato tutte le tappe principali.'
-    : 'Prima di andare avanti, ripassiamo le parole scoperte giocando. Poi c’è un test: si supera solo con tutte le risposte corrette, e puoi ripeterlo quante volte vuoi.';
-  const later = !nav && !done && save.done[l] ? 'Chiudi, faccio il test più tardi' : 'Chiudi';
+  PATH.tab = tab;
   openDialog(`<div class="path">
     <h2>${title}</h2>
-    <p>${intro}</p>
+    <div class="tabs" role="tablist" aria-label="Schede del livello">
+      ${[['ripasso', 'RIPASSO', 'review'], ['verifica', 'VERIFICA', 'check']].map(([id, text, act]) =>
+        `<button type="button" role="tab" id="tab-${id}" aria-selected="${tab === id}" data-path-act="${act}">${text}</button>`).join('')}
+    </div>
+    <div role="tabpanel" aria-labelledby="tab-${tab}">${body}</div></div>`);
+  $('#tab-' + tab).focus({ preventScroll: true });
+}
+const checkOpen = () => !save.passed[PATH.level] && (isNav() || !!save.done[PATH.level]);
+/* livello 4: la tappa principale ancora da giocare, da proporre dopo una tappa finita */
+const nextStage = () => PATH.card && PATH.card.finished && !save.done[4] ? MAIN_STAGES.find(k => !save.stages[k]) || null : null;
+function footButtons(main) {
+  const stage = nextStage();
+  return `${stage ? `<button type="button" class="${main ? '' : 'primary'}" data-path-act="next-stage">Prossima tappa: ${stageName(stage)}</button>` : ''}
+    <button type="button" data-path-act="close">${!isNav() && checkOpen() ? 'Chiudi, faccio la verifica più tardi' : 'Chiudi'}</button>`;
+}
+/* scheda RIPASSO: solo teoria */
+function showReview() {
+  const l = PATH.level, card = PATH.card;
+  const played = !!(save.review[l] || save.done[l]);
+  pathFrame('ripasso', `
+    <p>${card && card.finished ? 'Ripassiamo quello che hai appena scoperto.' : 'Ripassiamo i concetti di questo livello.'}</p>
     ${card ? functionSheet(card) : ''}
     ${l === 4 ? '<h3>Ripasso teorico</h3>' : ''}
     ${reviewFor(l).map(c => `<article class="concept">
       <div><h3>${esc(c.term)}</h3><p>${esc(c.def)}</p><p><b>Esempio.</b> ${esc(c.ex)}</p>${played ? `<p class="from-game"><b>Nel gioco.</b> ${esc(c.game)}</p>` : ''}</div>
       ${c.fig ? `<figure>${miniPlane(c.fig)}</figure>` : c.svg ? `<figure>${c.svg}</figure>` : ''}</article>`).join('')}
-    <div class="dlg-actions">${l === 4 ? '<button type="button" class="primary" data-path-act="words">Continua: parole scoperte</button>'
-      : done ? '' : `<button type="button" class="primary" data-path-act="start">${nav ? 'Fai il test (facoltativo)' : 'Inizia il test'}</button>`}
-      <button type="button" data-path-act="close">${later}</button></div></div>`);
+    <div class="dlg-actions">${footButtons(false)}</div>`);
 }
-/* seconda finestra del livello 4 */
-function showWords() {
-  const nav = isNav(), done = save.passed[4], card = PATH.card;
-  const keys = Object.keys(WORDS).filter(k => nav || save.words[k] || LEVEL4_WORDS.includes(k));
-  const missing = STAGES.filter(([k]) => MAIN_STAGES.includes(k) && !save.stages[k]);
-  const testOpen = !done && (nav || !!save.done[4]);
-  PATH.nextStage = card && card.finished && !save.done[4] && missing.length ? missing[0][0] : null;
-  openDialog(`<div class="path">
-    <h2>Parole scoperte</h2>
-    <dl class="words">${keys.map(k => `<dt>${WORDS[k][0]}</dt><dd>${WORDS[k][1]}</dd>`).join('')}</dl>
-    ${!nav && !save.done[4] ? `<p>Il test del livello arriva dopo aver completato anche: ${missing.map(([, t]) => t.toLowerCase()).join(', ')}.</p>` : ''}
-    <div class="dlg-actions">
-      ${testOpen ? `<button type="button" class="${nav && PATH.nextStage ? '' : 'primary'}" data-path-act="start">${nav ? 'Fai il test (facoltativo)' : 'Inizia il test'}</button>` : ''}
-      ${PATH.nextStage ? `<button type="button" class="primary" data-path-act="next-stage">Prossima tappa: ${stageName(PATH.nextStage)}</button>` : ''}
-      <button type="button" data-path-act="review">Torna alla scheda</button>
-      <button type="button" data-path-act="close">${testOpen && !nav ? 'Chiudi, faccio il test più tardi' : 'Chiudi'}</button></div></div>`);
+/* scheda VERIFICA: le attività già previste per il livello */
+function showCheck() {
+  const l = PATH.level, card = PATH.card, open = checkOpen();
+  const quick = card && card.finished && !testPending(4)
+    ? `<h3>Hai capito? (100 punti a risposta data al primo colpo)</h3><div id="card-quiz">${quizHTML(card.quiz, 'game')}</div>` : '';
+  const missing = STAGES.filter(([k]) => MAIN_STAGES.includes(k) && !save.stages[k]).map(([, t]) => t.toLowerCase()).join(', ');
+  const info = save.passed[l] ? 'Hai già superato la verifica di questo livello.'
+    : !open ? (l === 4 ? `La verifica del livello si apre dopo aver completato anche: ${missing}.` : 'La verifica si apre dopo aver completato l’esercizio del livello.')
+    : isNav() ? 'La verifica è facoltativa: puoi farla quando vuoi.'
+    : 'Per andare avanti servono tutte le risposte corrette. Puoi ripeterla quante volte vuoi.';
+  pathFrame('verifica', `
+    ${quick}
+    <p>${info}</p>
+    <div class="dlg-actions">${open ? '<button type="button" class="primary" data-path-act="start">SVOLGI LA VERIFICA</button>' : ''}${footButtons(open)}</div>`);
 }
 function showTest() {
   PATH.questions = testFor(PATH.level);
-  openDialog(`<div class="path">
-    <h2>Test del livello ${PATH.level}</h2>
-    <p>Rispondi a tutte le ${PATH.questions.length} domande. Per superare il test devono essere tutte corrette.</p>
+  pathFrame('verifica', `
+    <p>Rispondi a tutte le ${PATH.questions.length} domande. Per superare la verifica devono essere tutte corrette.</p>
     <form id="path-test" autocomplete="off" novalidate>
     ${PATH.questions.map((q, i) => `<fieldset class="tq"><legend>${i + 1}. ${esc(q.q)}</legend>
       ${q.fig ? `<figure>${miniPlane(q.fig)}</figure>` : ''}
@@ -2945,8 +3020,8 @@ function showTest() {
     <p class="err" id="path-err" role="alert"></p>
     <div class="dlg-actions"><button type="submit" class="primary">Controlla le risposte</button>
       <button type="button" data-path-act="review">Torna al ripasso</button>
-      <button type="button" data-path-act="close">${isNav() ? 'Chiudi' : 'Chiudi, faccio il test più tardi'}</button></div>
-    </form></div>`);
+      <button type="button" data-path-act="close">${isNav() ? 'Chiudi' : 'Chiudi, faccio la verifica più tardi'}</button></div>
+    </form>`);
 }
 function gradeTest(form) {
   const results = [];
@@ -3002,8 +3077,8 @@ function refreshBehind() {
 }
 function showResult(results, right, passed) {
   const l = PATH.level, next = l < 5 && unlocked(l + 1) ? l + 1 : null;
-  openDialog(`<div class="path">
-    <h2>${passed ? 'Test superato!' : 'Test non ancora superato'}</h2>
+  pathFrame('verifica', `
+    <h3>${passed ? 'Verifica superata!' : 'Verifica non ancora superata'}</h3>
     <p class="score ${passed ? 'ok' : 'ko'}">Risposte corrette: ${right} su ${results.length} (${Math.floor(100 * right / results.length)}%)</p>
     <p>${passed
       ? (isNav() ? 'Complimenti, hai risposto correttamente a tutte le domande.' : next ? `Complimenti, hai fatto tutto giusto: il livello ${next} è sbloccato.` : (l === 5 ? 'Complimenti, hai fatto tutto giusto: livello 5 superato, hai completato l’intero percorso.' : 'Complimenti, hai fatto tutto giusto.'))
@@ -3012,13 +3087,16 @@ function showResult(results, right, passed) {
       <span class="given">${r.ok ? '✓ Corretta' : '✗ Sbagliata'}: ${esc(r.given)}</span><span>${esc(r.why)}</span></li>`).join('')}</ol>
     <div class="dlg-actions">${passed
       ? `${next ? `<button type="button" class="primary" data-path-act="next">Vai al livello ${next}: ${LEVELS[next].title}</button>` : ''}<button type="button" data-path-act="close">Chiudi</button>`
-      : `<button type="button" class="primary" data-path-act="start">Ripeti il test</button><button type="button" data-path-act="review">Rivedi il ripasso</button><button type="button" data-path-act="close">${isNav() ? 'Chiudi' : 'Chiudi, riprovo più tardi'}</button>`}</div></div>`);
+      : `<button type="button" class="primary" data-path-act="start">SVOLGI LA VERIFICA</button><button type="button" data-path-act="review">Rivedi il ripasso</button><button type="button" data-path-act="close">${isNav() ? 'Chiudi' : 'Chiudi, riprovo più tardi'}</button>`}</div>`);
 }
 function pathAction(act) {
+  /* la scheda già aperta non si ricarica (non si perdono le risposte date) */
+  if (act === 'check' && PATH.tab === 'verifica') return;
+  if (act === 'review' && PATH.tab === 'ripasso') return;
   if (act === 'start') showTest();
   else if (act === 'review') showReview();
-  else if (act === 'words') showWords();
-  else if (act === 'next-stage') { closeDialog(); newGame(4, { stage: PATH.nextStage }); }
+  else if (act === 'check') showCheck();
+  else if (act === 'next-stage') { const stage = nextStage(); closeDialog(); newGame(4, { stage }); }
   else if (act === 'next') { const n = PATH.level + 1; closeDialog(); openStation(n); }
   else closeDialog();
 }
@@ -3028,7 +3106,7 @@ function pathAction(act) {
    ===================================================================== */
 function resetDialog() {
   openDialog(`<h2>Azzerare tutti i progressi?</h2>
-    <p>Verranno cancellati punteggi, obiettivi, parole scoperte, livelli completati e test superati. La modalità e le impostazioni restano come sono. L’operazione non si può annullare.</p>
+    <p>Verranno cancellati punteggi, obiettivi, livelli completati e verifiche superate. La modalità e le impostazioni restano come sono. L’operazione non si può annullare.</p>
     <div class="dlg-actions"><button type="button" class="primary" data-act="reset-yes">Azzera i progressi</button><button type="button" data-act="close">Annulla</button></div>`);
 }
 
@@ -3406,20 +3484,17 @@ class SignBoard extends Board {
 /* ---------- stato della partita ---------- */
 let SG = null;
 let signBoard = null;
-let signTimer = null;
 
 const signShown = () => !!SG && !!SG.item && SG.done;
 const signActive = () => !!SG && !!SG.item && !SG.done;
 const signRequest = () => SG.queue[SG.step];
 
 function leaveSign() {
-  clearTimeout(signTimer);
   SG = null;
 }
 
 /* si apre sulla scelta della funzione */
 function openSign() {
-  clearTimeout(signTimer);
   clearTimeout(pathTimer);
   G = null;
   setTheme(false);
@@ -3441,7 +3516,7 @@ function signQueue(study) {
 }
 
 function startSign(item) {
-  clearTimeout(signTimer);
+  clearTimeout(pathTimer);
   SG = {
     item, queue: signQueue(item.study), step: 0, x: null, hover: null,
     zeros: new Set(), parts: new Set(), accepted: [],
@@ -3449,7 +3524,7 @@ function startSign(item) {
   };
   $('#sg-x').value = '';
   $('#sg-range').value = 0;
-  if (!signBoard) signBoard = new SignBoard($('#sg-host'));
+  if (!signBoard) { signBoard = new SignBoard($('#sg-host')); signBoard.zoomable = true; }
   renderSign();
   signBoard.show({ fn: item.fn, drawCurve: true });
   signBoard.draw();
@@ -3567,7 +3642,7 @@ function completeSign() {
   /* il ripasso si apre da solo, dopo aver lasciato il tempo di osservare il grafico */
   if (!save.passed[5]) {
     const game = SG;
-    signTimer = setTimeout(() => { if (SG === game && !dlg().open) openPath(5); }, 4000);
+    schedulePopup(() => SG === game, () => openPath(5));
   }
 }
 
@@ -3587,7 +3662,7 @@ function selectorHTML() {
     <p><button type="button" class="primary sg-random" data-sg="random">Funzione casuale</button></p>
     <div class="sg-groups">${SIGN_GROUPS.map(([name, list]) => `<section class="panel"><h2>${name}</h2>
       <div class="sg-types">${list.map(([key, label, d]) => `<button type="button" data-sg="type" data-arg="${key}">${icon(d)}<span>${label}</span></button>`).join('')}</div></section>`).join('')}</div>
-    <p class="sg-foot">${isNav() ? '<button type="button" data-path="5">Schede e test</button>' : save.passed[5] ? '<button type="button" data-path="5">Rivedi il ripasso</button>' : testPending(5) ? '<button type="button" class="primary" data-path="5">Ripasso e test del livello</button>' : ''}
+    <p class="sg-foot">${isNav() ? '<button type="button" data-path="5">Ripasso e verifica</button>' : save.passed[5] ? '<button type="button" data-path="5">Rivedi il ripasso</button>' : testPending(5) ? '<button type="button" class="primary" data-path="5">Ripasso e verifica del livello</button>' : ''}
       <button type="button" data-act="home">Torna alla mappa</button></p>`;
 }
 
@@ -3621,9 +3696,9 @@ function resultHTML() {
     </dl>
     <h3>Schema dei segni</h3>${signChart(SG.item)}
     ${notes.map(t => `<p>${esc(t)}</p>`).join('')}
-    ${testPending(5) ? `<div class="path-cta"><h3>${isNav() ? 'Vuoi metterti alla prova?' : 'Per completare il livello serve il test'}</h3><p>${isNav() ? 'Ripasso e test sono facoltativi.' : 'Ripassa e rispondi correttamente a tutte le domande.'}</p><button type="button" class="primary" data-path="5">${isNav() ? 'Ripasso e test' : 'Ripassa e fai il test'}</button></div>` : ''}
+    ${testPending(5) ? `<div class="path-cta"><h3>${isNav() ? 'Vuoi metterti alla prova?' : 'Per completare il livello serve la verifica'}</h3><p>${isNav() ? 'Ripasso e verifica sono facoltativi.' : 'Ripassa e rispondi correttamente a tutte le domande.'}</p><button type="button" class="primary" data-path="5">Ripasso e verifica</button></div>` : ''}
     <div class="end-actions">
-      ${save.passed[5] || (isNav() && !testPending(5)) ? '<button type="button" data-path="5">Ripasso e test</button>' : ''}
+      ${save.passed[5] || (isNav() && !testPending(5)) ? '<button type="button" data-path="5">Ripasso e verifica</button>' : ''}
       <button type="button" data-sg="same">Un’altra funzione dello stesso tipo</button>
       <button type="button" data-sg="choose">Scegli un’altra funzione</button>
       <button type="button" data-act="home">Torna alla mappa</button>
@@ -3657,6 +3732,7 @@ function renderSign() {
   $('#sg-prog-label').textContent = `Risposte trovate: ${SG.step} su ${SG.queue.length}`;
   $('#sg-prog-bar').style.width = `${100 * SG.step / SG.queue.length}%`;
   $('#sg-cards').hidden = !isNav();
+  $('#sg-words-list').innerHTML = glossaryHTML(5);
 
   const chips = type => SG.accepted.filter(a => a.type === type).map(a => `<span class="chip ${type === 'zero' ? '' : type === 'pos' ? 'sg-pos' : 'sg-neg'}">x = ${fmtVal(a.x)}</span>`).join('');
   $('#sg-found').innerHTML = shown ? '' : `<h3>f(x) &gt; 0</h3><p class="chips">${chips('pos') || '<span class="none">ancora niente</span>'}</p>
@@ -3964,6 +4040,7 @@ document.addEventListener('click', ev => {
   else if (d.confirm) answerConfirm(d.confirm === 'yes');
   else if (d.act === 'defaults') askConfirm('Azzerare le impostazioni?', 'Le impostazioni tornano ai valori iniziali. La modalità scelta e i progressi di gioco restano invariati.', defaultSettings);
   else if (d.act === 'cards') openPath(G.level, G.level === 4 && (G.finished || isNav()) ? G : null);
+  else if (d.zoom) (SG ? signBoard : board).zoom(Number(d.zoom));
   else if (d.path) openPath(Number(d.path));
   else if (d.pathAct) pathAction(d.pathAct);
   else if (d.act === 'close') closeDialog();
